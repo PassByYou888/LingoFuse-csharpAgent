@@ -880,7 +880,7 @@ mindmap
 >
 > 一份声明 → **几十种目标语言的 API 接口**。声明规范、使用手册、生成器源码与预编译包均以该仓库为准。
 >
-> 仓库地址：`https://github.com/PassByYou888/LingoFuse-Tools`
+> 仓库地址：`https://gitee.com/passbyyou888/LingoFuse-Tools`
 
 ---
 

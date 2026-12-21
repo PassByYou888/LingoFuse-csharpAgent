@@ -2,7 +2,7 @@
 
 > **C# / .NET 接入 LingoFuse 智能体网络的集成层 —— 声明一次，自动获得 AI Agent 工具、CLI 命令与跨语言插件。**
 
-`LingoFuse-csharpAgent` 是 [LingoFuse](https://github.com/PassByYou888/LingoFuse) 跨语言智能体通讯体系的 **C#/.NET 官方集成层**，基于 LingoFuse 底层 C ABI 构建，提供完整的 .NET 绑定、Agent 运行时、LLM 客户端 SDK 与工具提供者示例。
+`LingoFuse-csharpAgent` 是 [LingoFuse](https://gitee.com/passbyyou888/lingo-fuse) 跨语言智能体通讯体系的 **C#/.NET 官方集成层**，基于 LingoFuse 底层 C ABI 构建，提供完整的 .NET 绑定、Agent 运行时、LLM 客户端 SDK 与工具提供者示例。
 
 ---
 
@@ -10,7 +10,7 @@
 
 | 特性 | 说明 |
 |------|------|
-| **多语言接口自动化生成** | 配套工具 **[LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools)**：多语言接口自动化生成工具，支持智能体 API，可支持命令行，也可支持 UI |
+| **多语言接口自动化生成** | 配套工具 **[LingoFuse-Tools](https://gitee.com/passbyyou888/LingoFuse-Tools)**：多语言接口自动化生成工具，支持智能体 API，可支持命令行，也可支持 UI |
 | **原生 .NET 绑定** | 完整的 `LingoFuse_cs` 库，覆盖 DataHandle、AppHandle、Framework、NetworkEvents、LfIo 等全部底层能力 |
 | **Agent 运行时** | `agent_service`（信标服务）+ `agent_api`（工具提供者），开箱即用 |
 | **LLM 客户端 SDK** | `llm_csharp_tool` 提供事件驱动的多会话流式客户端，支持能力发现、附件、Structured Output |
@@ -35,7 +35,7 @@ LingoFuse 的核心设计目标是 **让所有编程语言平等对话**。`Ling
 
 > **目标**：让地球上 30+ 种编程语言能够无缝互调。
 >
-> **如何实现**：靠 [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools) 多语言接口自动化生成工具——一份声明 → 所有语言的接口层。
+> **如何实现**：靠 [LingoFuse-Tools](https://gitee.com/passbyyou888/LingoFuse-Tools) 多语言接口自动化生成工具——一份声明 → 所有语言的接口层。
 
 ---
 
@@ -248,12 +248,12 @@ flowchart TB
 
 | 项目 | 说明 |
 |------|------|
-| [LingoFuse](https://github.com/PassByYou888/LingoFuse) | 智能体时代的跨语言通讯底座 |
+| [LingoFuse](https://gitee.com/passbyyou888/lingo-fuse) | 智能体时代的跨语言通讯底座 |
 | [zIPC](https://github.com/PassByYou888/zIPC) | 共享内存 + 消息队列 IPC 引擎 |
-| [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools) | 多语言接口自动化生成工具 |
-| [LingoFuse-pasAgent](https://github.com/PassByYou888/LingoFuse-pasAgent) | Pascal 智能体技术体系（v2，纯文本） |
-| [LingoFuse-pasAgent-v3](https://github.com/PassByYou888/LingoFuse-pasAgent-v3) | Pascal 智能体技术体系（v3，多模态） |
-| [LingoFuse-cppAgent](https://github.com/PassByYou888/LingoFuse-cppAgent) | C++ 集成层 |
+| [LingoFuse-Tools](https://gitee.com/passbyyou888/LingoFuse-Tools) | 多语言接口自动化生成工具 |
+| [LingoFuse-pasAgent](https://gitee.com/passbyyou888/LingoFuse-pasAgent) | Pascal 智能体技术体系（v2，纯文本） |
+| [LingoFuse-pasAgent-v3](https://gitee.com/passbyyou888/LingoFuse-pasAgent-v3) | Pascal 智能体技术体系（v3，多模态） |
+| [LingoFuse-cppAgent](https://gitee.com/passbyyou888/LingoFuse-cppAgent) | C++ 集成层 |
 
 ---
 
