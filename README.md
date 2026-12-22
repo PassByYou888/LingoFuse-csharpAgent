@@ -259,6 +259,8 @@ flowchart TB
 
 本仓库不随仓打包第三方源码、二进制库或模型权重。.NET SDK 与运行时、LingoFuse 原生库（MIT）及外部 LLM 服务/运行时均为独立依赖，适用各自许可；文档提到的第三方模型权重不包含在本仓库中，使用前请遵守模型发布方许可。
 
+---
+
 ## 相关项目
 
 **[LingoFuse](https://github.com/PassByYou888/LingoFuse)**：智能体时代的跨语言通讯底座。
@@ -287,6 +289,8 @@ flowchart TB
 
 - 跨语言 RPC 与分布式体系（S07）
 
+---
+
 ## 代码量统计
 
 - 代码行（非空、非注释）：26,781 行
@@ -308,3 +312,9 @@ flowchart TB
 - DeepSeek（deepseek-v4-pro 白天价）：约 ¥172（$24.20）
 - Claude（Claude Sonnet 5.5/5.6）：约 ¥370（$52.07）
 - GPT（GPT-6.2 Sol）：约 ¥370（$52.07）
+
+---
+
+## 关于作者
+
+**老张（QQ: 600585）** — 独立开发者（PassByYou888），长期维护 Z 系开源项目。项目与反馈：<https://github.com/PassByYou888>。
