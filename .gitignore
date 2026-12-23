@@ -1,0 +1,13 @@
+# .NET build output
+**/bin/
+**/obj/
+*.user
+*.suo
+.vs/
+
+# Native runtime artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb

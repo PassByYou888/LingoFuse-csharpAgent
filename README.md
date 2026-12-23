@@ -1,320 +1,149 @@
-# LingoFuse-csharpAgent
+# LingoFuse-csharpAgent — Z-AgentHub 的 C# / .NET 客户端与工具提供者
 
-> **开发理念：以人类为中心，借助 AI 的力量。** 老张的所有项目都坚持这一原则：离开 AI 之后，人类仍然可以胜任并接手现有的开发。例如，你现在使用一个仓库的代码继续开发，可以完全脱离 AI，依靠源码、文档和常规工程流程独立完成；AI 只是加速开发的力量，不是接手项目的门槛。
+> **开发理念：以人类为中心，借助 AI 的力量。** 离开 AI 之后，你可以依靠源码、文档和常规工程流程接手并继续开发。
 
-> **C# / .NET 接入 LingoFuse 智能体网络的集成层 —— 声明一次，自动获得 AI Agent 工具、CLI 命令与跨语言插件。**
+**LingoFuse-csharpAgent 是 [Z-AgentHub](https://github.com/PassByYou888/Z-AgentHub) 的 C#/.NET 官方客户端与原生工具提供者，已移除自建 Python LLM/Agent 服务体系。**
 
-`LingoFuse-csharpAgent` 是 [LingoFuse](https://github.com/PassByYou888/LingoFuse) 跨语言智能体通讯体系的 **C#/.NET 官方集成层**，基于 LingoFuse 底层 C ABI 构建，提供完整的 .NET 绑定、Agent 运行时、LLM 客户端 SDK 与工具提供者示例。
-
----
-
-## ⭐ 核心亮点
-
-**多语言接口自动化生成**：配套工具 **[LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools)**：多语言接口自动化生成工具，支持智能体 API，可支持命令行，也可支持 UI。
-
-**原生 .NET 绑定**：完整的 `LingoFuse_cs` 库，覆盖 DataHandle、AppHandle、Framework、NetworkEvents、LfIo 等全部底层能力。
-
-**Agent 运行时**：`agent_service`（信标服务）+ `agent_api`（工具提供者），开箱即用。
-
-**LLM 客户端 SDK**：`llm_csharp_tool` 提供事件驱动的多会话流式客户端，支持能力发现、附件、Structured Output。
-
-**AI Agent 工具**：任何 C# 函数注册为 LingoFuse Call API 后，AI Agent 即可自动发现并调用。
-
-**跨语言互通**：用 C# 编写的工具，可被 Pascal、Python、C++、Rust 等任何 LingoFuse 客户端调用。
-
-**统一 JSON 策略**：全链路 UTF-8 无转义、NUL 终止、代理对重写，与其他语言绑定字节级兼容。
+旧的 `llm_service.py`、`llm_proxy.py`、`mcp_api_tool.py`、`llm_common` 与 `llm_csharp_tool` 已删除。所有模型调用、多模态、结构化输出、会话、任务编排和 MCP 能力统一由 Z-AgentHub 提供；C# 侧通过 LingoFuse 调用统一的 JSON 协议，并可将 .NET 函数注册为 LingoFuse 工具。
 
 ---
 
-## 多语言支持（C# / .NET 视角）
+## 架构
 
-LingoFuse 的核心设计目标是 **让所有编程语言平等对话**。`LingoFuse-csharpAgent` 是这一目标在 .NET 生态的落地实现：
+```mermaid
+flowchart LR
+    subgraph CLIENT[".NET 侧（本仓库）"]
+        APP[".NET 应用"]
+        SDK["ZAgentHub.HubClient<br/>hub_client/HubClient.cs"]
+        TOOL["原生工具提供者<br/>agent_service / agent_api"]
+    end
+    subgraph LF["LingoFuse"]
+        EP["ipc:z_agenthub"]
+        NAME["ZAgentHub"]
+    end
+    subgraph HUB["Z-AgentHub 服务端"]
+        RT["HubRuntime"]
+        CAP["模型网关 / 多模态 / 会话 / 编排 / MCP"]
+    end
+    APP --> SDK --> EP --> NAME --> RT
+    TOOL --> EP
+    RT --> CAP
+```
 
-**Pascal**：生产就绪；原生 FFI，完整绑定。
-
-**Python**：生产就绪；`pip install -e .` 即用。
-
-**C++**：生产就绪；原生 C ABI，零开销。
-
-**C# / .NET**：✅ **生产就绪**；**完整 .NET 绑定，服务端 / 调用端全支持**（本仓库）。
-
-**Node.js / PHP / 浏览器**：HTTP 桥接；`bridge.py` 网关。
-
-**Rust / Go / Java 等**：⏳ 接入中；欢迎贡献绑定。
-
-> **目标**：让地球上 30+ 种编程语言能够无缝互调。
->
-> **如何实现**：靠 [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools) 多语言接口自动化生成工具——一份声明 → 所有语言的接口层。
+| 层 | 职责 |
+| --- | --- |
+| Z-AgentHub | 智能体主循环、模型 Provider、多模态、结构化输出、会话、任务编排、MCP、鉴权与审计 |
+| LingoFuse | 跨语言 IPC 传输、JSON Call 与统一错误信封 |
+| 本仓库 | C# 客户端库、互通探针、原生工具提供者与 .NET 绑定 |
 
 ---
 
-## 🚀 快速开始
+## 统一协议
 
-### 环境要求
+- 默认端点：`ipc:z_agenthub`
+- 目标应用：`ZAgentHub`
+- 传输：LingoFuse JSON Call
+- 成功信封：`{"ok":true,"status":200,"data":{...}}`
+- 失败信封：`{"ok":false,"status":<code>,"error":"...","data":{...}}`
+- 鉴权：服务端启用鉴权时，在请求 JSON 中增加 `token` 字段
+- 默认能力：22 个 JSON API，覆盖发现、会话、任务与编排
+
+`service_info` 直接返回服务信息；其余接口返回统一信封。客户端启动时先调用 `service_info`、`health`、`manifest`，确认服务端契约后再创建会话或提交任务。
+
+### C# 客户端 API
+
+`src/csharp_solved/hub_client/HubClient.cs` 提供 `ZAgentHub.HubClient`：
+
+```csharp
+using ZAgentHub;
+
+var client = new HubClient("ipc:z_agenthub", "ZAgentHub", 10000, "");
+var info = client.ServiceInfo();
+var health = client.Health();
+var manifest = client.Manifest();
+var tools = client.Tools();
+
+var session = client.CreateSession("csharp-demo", "default");
+var reply = client.Chat("总结当前任务", sessionId: session["data"]["session"]["id"].GetValue<string>());
+client.DeleteSession(sessionId);
+```
+
+客户端提供与协议对应的辅助方法：`Connect`、`Close`、`Call`、`ServiceInfo`、`Health`、`Manifest`、`Tools`、`CreateSession`、`ListSessions`、`GetSession`、`DeleteSession`、`Chat`；通用 `Call(apiName, request)` 可调用全部 22 个 API。
+
+---
+
+## 快速开始
+
+### 1. 启动 Z-AgentHub LingoFuse 服务端
+
+按 [Z-AgentHub 客户端接入文档](https://github.com/PassByYou888/Z-AgentHub/blob/main/docs/CLIENT_INTEGRATION.md) 启动服务端，默认监听 `ipc:z_agenthub`。不要再启动旧的 Python 服务脚本。
+
+### 2. 环境要求
 
 - .NET SDK 8.0+
-- LingoFuse 原生动态库（`LingoFuse64.dll` / `liblingofuse.so`）位于系统 PATH 或可执行文件同目录
-- 可选：LM Studio / Ollama / 任意 OpenAI 兼容后端（用于 LLM 客户端场景）
+- `LingoFuse64.dll`（或对应平台的 `liblingofuse.so` / `liblingofuse.dylib`）位于 `PATH` 或可执行文件同目录
 
-### 构建
-
-```powershell
-cd src\csharp_solved
-.\build.ps1
-```
-
-### 启动信标服务（工具注册中心）
+### 3. 构建解决方案
 
 ```powershell
-.\agent_service.exe
+dotnet build src\csharp_solved\csharp_agent.sln -c Release
 ```
 
-### 启动工具提供者（示例：计算器）
+解决方案包含：
+
+| 项目 | 说明 |
+| --- | --- |
+| `LingoFuse_cs` | .NET 原生绑定库 |
+| `hub_client` | Z-AgentHub 客户端库 |
+| `hub_probe` | 统一协议互通探针 |
+| `agent_service` | 原生 LingoFuse 工具服务信标示例 |
+| `agent_api` | 原生 C# 工具提供者示例（加减乘除） |
+
+### 4. 运行互通探针
 
 ```powershell
-.\agent_api.exe
+.\src\csharp_solved\hub_probe\bin\Release\net8.0\z_agenthub_probe.exe
 ```
 
-### 启动 LLM 客户端
+支持参数：`--endpoint`、`--app`、`--token`、`--timeout`、`--session`、`--title`、`--keep-session`、`--chat`；也支持环境变量 `Z_AGENTHUB_ENDPOINT`、`Z_AGENTHUB_APP`、`Z_AGENTHUB_TOKEN`、`Z_AGENTHUB_SESSION`。
 
-```powershell
-.\llm_csharp_tool.exe --endpoint ipc:llm_service --server-app LLM_Service
-```
-
-交互模式中输入问题即可测试完整的 AI 工具调用闭环。
+输出为单行 JSON，包含 `service`、`version`、`apis_count`、`health_ok`、`tools_count`、`session_ok`、`list_contains_session`、`roundtrip`、`session_deleted` 等字段。
 
 ---
 
 ## 仓库结构
 
-- `LingoFuse-csharpAgent/src`
-- `LingoFuse-csharpAgent/src/csharp_solved` — C# 解决方案根目录
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs` — LingoFuse .NET 绑定库
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/DataHandle.cs` — 数据缓冲区 RAII 封装
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/AppHandle.cs` — 应用句柄与 API 注册
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/Framework.cs` — 进程级原生函数门面
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/LfIo.cs` — 统一 JSON / 字符串 I/O
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/NetworkEvents.cs` — 网络事件回调
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/LingoFuseStatus.cs` — 状态队列与健康检查
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/LingoFuseException.cs` — 异常体系
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/Native` — P/Invoke 层
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/Native/NativeMethods.cs` — C ABI 声明
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/Native/NativeTypes.cs` — 句柄与回调原型
-- `LingoFuse-csharpAgent/src/csharp_solved/LingoFuse_cs/Native/Utf8Marshal.cs` — UTF-8 编组辅助
-- `LingoFuse-csharpAgent/src/csharp_solved/agent_service` — 信标服务（工具注册中心）
-- `LingoFuse-csharpAgent/src/csharp_solved/agent_api` — 工具提供者（示例：计算器）
-- `LingoFuse-csharpAgent/src/csharp_solved/llm_csharp_tool` — LLM 客户端 SDK 与 CLI
-- `LingoFuse-csharpAgent/src/lingofuse` — LingoFuse Python 绑定（跨语言参考）
-- `LingoFuse-csharpAgent/src/llm_common` — LLM 共享模块（Python 侧）
-- `LingoFuse-csharpAgent/src/build_all.ps1` — 全量构建脚本
-- `LingoFuse-csharpAgent/src/build_llm_service.ps1` — LLM 服务构建脚本
-- `LingoFuse-csharpAgent/src/...` — 其他 Python 服务与文档
-- `LingoFuse-csharpAgent/LICENSE`
+| 路径 | 说明 |
+| --- | --- |
+| `src/csharp_solved/hub_client/` | `HubClient.cs` 与项目文件 |
+| `src/csharp_solved/hub_probe/` | 互通探针 `Program.cs` |
+| `src/csharp_solved/LingoFuse_cs/` | LingoFuse .NET 原生绑定 |
+| `src/csharp_solved/agent_service/` | 原生工具服务信标 |
+| `src/csharp_solved/agent_api/` | 原生工具提供者示例 |
+| `src/csharp_solved/csharp_agent.sln` | 解决方案文件 |
 
 ---
 
-## 核心组件
+## 跨语言互通
 
-### 1. `LingoFuse_cs` —— .NET 绑定库
+以下仓库共享同一个端点、应用名与 JSON 契约：
 
-完整的 LingoFuse .NET 绑定，提供以下能力：
+- [LingoFuse-pasAgent](https://github.com/PassByYou888/LingoFuse-pasAgent)（Pascal v1）
+- [LingoFuse-pasAgent-v3](https://github.com/PassByYou888/LingoFuse-pasAgent-v3)（Pascal v3）
+- [LingoFuse-cppAgent](https://github.com/PassByYou888/LingoFuse-cppAgent)（C++）
+- [LingoFuse-csharpAgent](https://github.com/PassByYou888/LingoFuse-csharpAgent)（C#，本仓库）
+- [LingoFuse-tsAgent](https://github.com/PassByYou888/LingoFuse-tsAgent)（TypeScript）
 
-**`DataHandle`**：原生数据缓冲区的 RAII 封装，支持字节 I/O、原子类型读写、NUL 帧字符串。
-
-**`AppHandle`**：应用句柄管理，Call / Notify API 注册与本地调用。
-
-**`Framework`**：进程级原生函数门面：网络准备、远程调用、运行时选项、关闭。
-
-**`LfIo`**：**统一 JSON 与字符串 I/O**，全链路 UTF-8 无转义策略。
-
-**`NetworkEvents`**：进程级网络连接 / 断开事件回调。
-
-**`LingoFuseStatus`**：状态队列读取与健康检查。
-
-**`Native/`**：P/Invoke 声明层，是唯一调用原生代码的地方。
-
-**统一 JSON 策略**：`LfIo` 保证所有 JSON 输出采用 `UnsafeRelaxedJsonEscaping` + 代理对重写，使 C# 生成的 JSON 与 Pascal、Python、C++ 绑定**字节级兼容**。
-
-### 2. `agent_service` —— 信标服务
-
-工具注册中心，暴露以下 Call API：
-
-**`agent_log`**：接收日志消息并输出到控制台。
-
-**`agent_main`**：返回当前可用工具列表（JSON）。
-
-**`register_agent`**：动态注册 / 替换工具定义。
-
-### 3. `agent_api` —— 工具提供者（示例）
-
-计算器工具提供者，注册四个 Call API：
-
-**`add`**：整数加法。
-
-**`sub`**：整数减法。
-
-**`mul`**：整数乘法。
-
-**`div`**：整数除法（浮点结果）。
-
-启动后自动向信标注册工具定义，AI Agent 即可发现并调用。
-
-### 4. `llm_csharp_tool` —— LLM 客户端 SDK
-
-事件驱动的多会话流式客户端，支持：
-
-- **三种调度模式**：主线程泵、专用调度线程、直通回调线程
-- **能力发现**：运行时查询服务端 API 能力矩阵
-- **附件支持**：文本文件与图片文件附件
-- **Structured Output**：JSON Schema 约束生成
-- **会话管理**：创建、切换、关闭、取消
-- **工具调用**：与 LTB / MCP 网关配合，实现 AI 自动调用后端工具
+任一语言客户端创建的会话与任务都保存在同一个 Z-AgentHub 实例中，可被其他语言客户端读取或继续；原生工具提供者注册的 API 也可被任意客户端调用。
 
 ---
 
-## 与 LingoFuse 生态的关系
+## 边界
 
-`LingoFuse-csharpAgent` 是 LingoFuse 多语言智能体体系在 .NET 生态的落地实现：
+- 本仓库不包含模型推理、Agent 主循环、Provider 网关、会话存储、任务编排或 MCP 服务端实现，这些由 Z-AgentHub 负责。
+- `agent_service` 与 `agent_api` 是原生工具提供者示例，不是 LLM 服务。
+- 服务端能力以 `manifest` 实时响应为准。
 
-```mermaid
-flowchart TB
-    subgraph Core["LingoFuse 核心"]
-        LF["LingoFuse 跨语言 RPC 框架"]
-        ZIPC["zIPC 共享内存 IPC 引擎"]
-    end
+## 许可证
 
-    subgraph Engine["工程化引擎"]
-        LT["LingoFuse-Tools<br/>多语言接口自动化生成"]
-    end
-
-    subgraph Agents["Agent 集成层"]
-        PAS["LingoFuse-pasAgent<br/>Pascal 智能体"]
-        CPP["LingoFuse-cppAgent<br/>C++ 集成层"]
-        CS["LingoFuse-csharpAgent<br/>C#/.NET 集成层（本仓库）"]
-    end
-
-    ZIPC --> LF
-    LF --> PAS
-    LF --> CPP
-    LF --> CS
-
-    LT ==>|"生成绑定代码"| PAS
-    LT ==>|"生成绑定代码"| CPP
-    LT ==>|"生成绑定代码"| CS
-
-    style LT fill:#922B21,stroke:#5A1A14,stroke-width:5px,color:#FFFFFF
-    style CS fill:#1A5490,stroke:#0D2F52,stroke-width:4px,color:#FFFFFF
-    style LF fill:#0D2F52,stroke:#000000,stroke-width:4px,color:#FFFFFF
-```
-
-**三层结构**：
-
-- **底层（Core）**：`LingoFuse` 提供跨语言 RPC 通信；`zIPC` 提供共享内存 IPC 引擎
-- **工程化引擎（Engine）**：`LingoFuse-Tools` 多语言接口自动化生成工具
-- **同级集成层（Agents）**：Pascal（pasAgent）、C++（cppAgent）、C#/.NET（本仓库）
-
----
-
-## 典型应用场景
-
-### 场景 1：C# 工具被 AI 自动调用
-
-将已有的 C# 业务函数注册为 LingoFuse Call API，AI Agent 即可通过自然语言调用。无需编写 MCP 服务器、无需搭 HTTP 服务。
-
-### 场景 2：跨语言工具复用
-
-一个用 C# 编写的定价引擎 / 仿真核心 / 批处理模块，可被 Python 数据科学家、Node.js 前端、Pascal 桌面应用同时调用——**声明一次，所有语言可用**。
-
-### 场景 3：本地 / 私有 AI Agent
-
-`llm_csharp_tool` + `llm_service` 组合可在完全离线的环境中运行 AI Agent。敏感数据不出内网，所有推理在本地完成。
-
-### 场景 4：多语言团队的 API 契约治理
-
-一个由 C#、Pascal、Python、Node.js 组成的多语言团队，通过 `LingoFuse-Tools` 统一管理 API 契约。**契约变更不再需要跨团队协调，改一处声明即可**。
-
----
-
-## 文档索引
-
-**`src/LingoFuse_LLM_Ecosystem_User_Guide.md`**：LingoFuse LLM 生态总览。
-
-**`src/LingoFuse_LLM_Proxy_CLI_Guide.md`**：纯转发代理命令行手册。
-
-**`src/LingoFuse_LLM_Proxy_Tool_CLI_Guide.md`**：LLM 工具桥（LTB）命令行手册。
-
-**`src/LingoFuse_LLM_Service_CLI_guide.md`**：本地推理服务命令行手册。
-
-**`src/LingoFuse_LLM_Proxy_Compatibility_Guide.md`**：250+ OpenAI 兼容后端清单。
-
-**`src/NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Reasoning-UD-IQ4_XS.md`**：推荐模型下载与部署指南。
-
-**`src/lingofuse/Bridge_User_Guide.md`**：HTTP 桥接网关使用指南。
-
----
-
-## 版权与授权协议
-
-本仓库的 C# 集成源码、适配层、示例与文档由老张及 LingoFuse 团队编写，按根目录 [`LICENSE`](LICENSE) 的 **MIT License** 发布（Copyright (c) 2026 老张）；再分发时保留版权声明与许可声明。
-
-本仓库不随仓打包第三方源码、二进制库或模型权重。.NET SDK 与运行时、LingoFuse 原生库（MIT）及外部 LLM 服务/运行时均为独立依赖，适用各自许可；文档提到的第三方模型权重不包含在本仓库中，使用前请遵守模型发布方许可。
-
----
-
-## 相关项目
-
-**[LingoFuse](https://github.com/PassByYou888/LingoFuse)**：智能体时代的跨语言通讯底座。
-
-**[zIPC](https://github.com/PassByYou888/zIPC)**：共享内存 + 消息队列 IPC 引擎。
-
-**[LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools)**：多语言接口自动化生成工具。
-
-**[LingoFuse-pasAgent](https://github.com/PassByYou888/LingoFuse-pasAgent)**：Pascal 智能体技术体系（v2，纯文本）。
-
-**[LingoFuse-pasAgent-v3](https://github.com/PassByYou888/LingoFuse-pasAgent-v3)**：Pascal 智能体技术体系（v3，多模态）。
-
-**[LingoFuse-cppAgent](https://github.com/PassByYou888/LingoFuse-cppAgent)**：C++ 集成层。
-
----
-
-**维护者**：PassByYou888
-
-**反馈**：问题提 Issue
-
----
-
-## 技术体系构成
-
-按项目源码文件归类：
-
-- 跨语言 RPC 与分布式体系（S07）
-
----
-
-## 代码量统计
-
-- 代码行（非空、非注释）：26,781 行
-- 物理行：37,498 行
-- 代码文件：78 个
-- 语言构成：Python 21,142 行（78.9%）；C# 4,567 行（17.1%）；Shell/Bat/PS 1,072 行（4.0%）
-- 统计口径：代码行为非空且非注释行，不统计二进制、窗体与工程描述文件。
-
----
-
-## AI 重生成成本假设估算
-
-> 说明：本仓库代码不一定是全部由 AI 生成，很多可能由人工编写；以下仅为“如果本项目全部代码由 AI 从零重新生成”的假设性估算，不代表实际发生费用。价格按 2026 年 12 月 API 标价（1 美元 ≈ 7.1 元人民币）；假设白天工作（不使用 DeepSeek 夜间空闲折扣），按统计学估算，平均每个项目会失败 3 次以上；这里按 3 次失败保守计算（1 次成功 + 3 次失败重试，共 4 次尝试），每轮尝试按源码 token 的输入 5 倍、输出 2 倍计算，不含缓存与 Batch 折扣。
->
-> 所有项目都不是凭空造出来的，而是在反反复复的失败、跌倒与重试中不断尝试做出来的，这也是 AI 智能体开发项目的常态。在智能体与 AI 时代普及之前，作者经常推翻自己的设计与架构；每一次推翻都是一次进步，每一次推翻也都是从头再来。大家可以从 ZServer4D，以及从 ZNet 到 ZNetV2 等项目的演进中看到这种蛛丝马迹。
-
-- 源码规模：约 433,916 tokens（按 3.34 字符/token 抽样换算）
-- 假设 token 消耗：输入约 8,678,320 tokens、输出约 3,471,328 tokens
-- DeepSeek（deepseek-v4-pro 白天价）：约 ¥172（$24.20）
-- Claude（Claude Sonnet 5.5/5.6）：约 ¥370（$52.07）
-- GPT（GPT-6.2 Sol）：约 ¥370（$52.07）
-
----
-
-## 关于作者
-
-**老张（QQ: 600585）** — 独立开发者（PassByYou888），长期维护 Z 系开源项目。项目与反馈：<https://github.com/PassByYou888>。
+MIT，见 [LICENSE](LICENSE)。
