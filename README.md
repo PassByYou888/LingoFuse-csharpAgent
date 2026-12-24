@@ -1,10 +1,56 @@
 # LingoFuse-csharpAgent — Z-AgentHub 的 C# / .NET 客户端与工具提供者
 
+简体中文 | [English](README_en.md)
+
 > **开发理念：以人类为中心，借助 AI 的力量。** 离开 AI 之后，你可以依靠源码、文档和常规工程流程接手并继续开发。
 
 **LingoFuse-csharpAgent 是 [Z-AgentHub](https://github.com/PassByYou888/Z-AgentHub) 的 C#/.NET 官方客户端与原生工具提供者，已移除自建 Python LLM/Agent 服务体系。**
 
 旧的 `llm_service.py`、`llm_proxy.py`、`mcp_api_tool.py`、`llm_common` 与 `llm_csharp_tool` 已删除。所有模型调用、多模态、结构化输出、会话、任务编排和 MCP 能力统一由 Z-AgentHub 提供；C# 侧通过 LingoFuse 调用统一的 JSON 协议，并可将 .NET 函数注册为 LingoFuse 工具。
+
+---
+
+<!-- z-agenthub-language-fit-start -->
+
+## C# 与 .NET：让业务系统会办事，而不是多一个聊天框
+
+企业 .NET 团队手里已经有真正的服务、权限和数据。缺的是一个能调用这些服务的 Agent，而不是在 ERP 旁边再长出一个孤立的 SDK 小岛。
+
+### 从业务系统里的请求到受控动作
+
+```mermaid
+flowchart TB
+    User["业务人员提出审批或报表请求"] --> App[".NET 业务应用"]
+    App --> Client["ZAgentHub.HubClient"]
+    Client -->|"ipc:z_agenthub"| Hub["Z-AgentHub 规划与编排"]
+    Hub --> Tool["C# 原生工具提供者"]
+    Tool --> Sys["ERP / Office / COM / 数据库"]
+    Sys --> Check["权限与事务检查"]
+    Check --> Result["结果回到会话"]
+    Result --> User
+```
+
+### 企业 .NET 的真实卡点
+
+- 一个审批流程要穿过依赖注入、配置、鉴权和审计层，才碰到真正干活的业务方法。
+- COM 插件、ERP 接口和老数据库的形态各不相同，每个 Agent 原型都在重写同一批适配器。
+- 独立 LLM SDK 很快变成第二套应用，谁也没法和账务、工单等权威系统对上。
+
+### 这个客户端改变什么
+
+- 把现有 .NET 服务暴露成原生 LingoFuse 工具；规划、会话和编排交给 Z-AgentHub，事务与权限边界仍由 C# 守住。
+- 在控制台、服务或桌面壳里用 ZAgentHub.HubClient 发起报表、填单或订单查询，并接入当前会话。
+- 与 TypeScript、C++、Pascal 客户端共享会话和工具调用，让 Windows 流程和 Web 流程看到同一份 Agent 状态。
+
+### 企业任务：旧成本与 Agent 通路
+
+| 企业任务 | 过去成本 | 接入本客户端 |
+| --- | --- | --- |
+| 填月度报表 | 人工导出再合并 | Agent 调用 .NET 服务 |
+| 审批查询 | 每个系统一个脚本 | 共享工具契约 |
+| 桌面操作 | 工具栏里的 COM 胶水 | 类型化客户端加工具 |
+
+模型循环和审计归 Z-AgentHub；.NET 绑定、客户端和工具示例归本仓库。边界清楚，集成才可评审。
 
 ---
 
