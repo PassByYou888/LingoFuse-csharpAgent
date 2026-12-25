@@ -1,6 +1,6 @@
 # LingoFuse-csharpAgent — C#/.NET Client and Tool Provider for Z-AgentHub
 
-[简体中文](README.md) | English
+[Chinese](README.md) | English
 
 > **Development philosophy: human-centered, AI-assisted.** You can take this repository and continue development without AI, using the source code, documentation and standard engineering workflows.
 
