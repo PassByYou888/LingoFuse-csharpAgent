@@ -1,5 +1,9 @@
 # LingoFuse-csharpAgent — C#/.NET Client and Tool Provider for Z-AgentHub
 
+> **Z-series open-source navigation**: this project is part of the Z-series open-source ecosystem. Project entry [github.com/PassByYou888/Z-AgentHub](https://github.com/PassByYou888/Z-AgentHub) · Capability and download overview [zpascal.net](https://zpascal.net/) · Desktop workbench [Z-Studio](https://zpascal.net/zstudio.html) · GitHub [@PassByYou888](https://github.com/PassByYou888) · Feedback [Issues](https://github.com/PassByYou888/LingoFuse-csharpAgent/issues)
+
+> Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
+
 [Chinese](README.md) | English
 
 > **Development philosophy: human-centered, AI-assisted.** You can take this repository and continue development without AI, using the source code, documentation and standard engineering workflows.
